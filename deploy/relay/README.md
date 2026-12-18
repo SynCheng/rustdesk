@@ -22,7 +22,26 @@
 
 ## 2. Linux 云服务器部署步骤
 
-### 前置条件
+本目录同时提供两种部署方式：
+* **方式 A（推荐，轻量级低内存 VPS / 无需 Docker）**：使用官方静态二进制 + [`install-systemd.sh`](./install-systemd.sh) 托管为 `rustdesk-hbbs` / `rustdesk-hbbr` 系统服务（内存占用极低，不引入 Docker iptables 规则）。
+* **方式 B（Docker Compose）**：使用 [`docker-compose.yml`](./docker-compose.yml) 容器化部署。
+
+### 方式 A：原生二进制 + systemd 快速部署
+1. 从 `rustdesk/rustdesk-server` Releases 下载 `rustdesk-server-linux-amd64.zip` 上传至服务器 `/tmp/`。
+2. 在服务器执行安装与防火墙放行：
+   ```bash
+   sudo bash install-systemd.sh <你的域名或IP> /tmp/rustdesk-server-linux-amd64.zip
+   sudo bash setup-firewall.sh
+   ```
+3. 脚本会自动以 `-k _` 启动服务、设置开机自启，并输出公钥 `/opt/rustdesk-relay/data/id_ed25519.pub`。常用管理命令：
+   ```bash
+   systemctl status rustdesk-hbbs rustdesk-hbbr
+   journalctl -u rustdesk-hbbs -u rustdesk-hbbr -n 50 --no-pager
+   ```
+
+### 方式 B：Docker Compose 部署
+
+#### 前置条件
 * 一台具备公网 IPv4 的 Linux 服务器（推荐靠近寝室所在地区/运营商，带宽建议 ≥ 5–10 Mbps 以保证走中继时的 60Hz 办公清晰度）。
 * 已安装 Docker 与 Docker Compose 插件（`docker compose version` 可正常输出）。
 

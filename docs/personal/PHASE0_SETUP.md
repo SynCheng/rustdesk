@@ -213,7 +213,7 @@ git submodule update --init --recursive
 - [x] 本地仓库已基于 `rustdesk/rustdesk` Tag `1.5.5` 初始化并拉取 `libs/hbb_common` 子模块
 - [x] `deploy/relay/` 自建中继部署与检测套件已就绪
 - [x] 已在 GitHub 创建个人 Fork（`SynCheng/rustdesk`）并执行 `git remote add origin ... && git push -u origin dev/personal`
-- [ ] 已在 Linux 云服务器启动 `hbbs` + `hbbr`（`-k _`），通过 `verify-relay.ps1` / `verify-relay.sh` 端口测试
+- [x] 已在 Linux 云服务器启动 `hbbs` + `hbbr`（`-k _`，原生 `systemd`），通过 `verify-relay.ps1` 端口测试（RTT ~6–8 ms）
 - [ ] 已在 Windows 寝室主机完成未改代码的基线编译运行（或先用官方 1.5.5 客户端完成中继连通验证，再完成本地自编译）
 - [ ] 已在 MacBook Air 完成未改代码的基线编译运行
 - [ ] **最终验收**：MacBook Air 经由自建中继成功连接寝室 Windows 并正常操作桌面，确认 P2P / Relay 状态与延迟表现
