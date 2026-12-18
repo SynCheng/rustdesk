@@ -1,0 +1,6 @@
+# Never commit runtime keys, databases, or local environment overrides
+.env
+data/
+id_ed25519
+id_ed25519.pub
+db_v2.sqlite3*

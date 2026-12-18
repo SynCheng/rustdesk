@@ -1,0 +1,58 @@
+# RustDesk Self-Hosted Server (OSS): hbbs (ID/Rendezvous) + hbbr (Relay)
+#
+# Design choices for personal MacBook Air -> Dorm Windows use:
+# 1. network_mode: host  -- Recommended on Linux VPS so hbbs sees real client source IPs/ports,
+#                           maximizing P2P hole-punching success rate and saving VPS bandwidth.
+# 2. -k _                -- Enforces Ed25519 key encryption/authentication on both hbbs and hbbr,
+#                           preventing unauthorized public use of your relay bandwidth.
+# 3. Shared ./data:/root -- Ensures hbbs and hbbr read the exact same id_ed25519 keypair.
+#
+# Required VPS + Cloud Security Group ports:
+#   - 21115/tcp : NAT type test
+#   - 21116/tcp : TCP hole punching & connection service
+#   - 21116/udp : ID registration & heartbeat (CRITICAL)
+#   - 21117/tcp : Relay traffic (hbbr)
+
+services:
+  hbbs:
+    container_name: rustdesk-hbbs
+    image: ${RUSTDESK_SERVER_IMAGE:-rustdesk/rustdesk-server:latest}
+    command:
+      - hbbs
+      - -r
+      - "${RUSTDESK_SERVER_HOST:?Please set RUSTDESK_SERVER_HOST in .env}:${RUSTDESK_RELAY_PORT:-21117}"
+      - -k
+      - "_"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - ALWAYS_USE_RELAY=${ALWAYS_USE_RELAY:-N}
+    volumes:
+      - ./data:/root
+    network_mode: host
+    depends_on:
+      - hbbr
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  hbbr:
+    container_name: rustdesk-hbbr
+    image: ${RUSTDESK_SERVER_IMAGE:-rustdesk/rustdesk-server:latest}
+    command:
+      - hbbr
+      - -k
+      - "_"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+    volumes:
+      - ./data:/root
+    network_mode: host
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
