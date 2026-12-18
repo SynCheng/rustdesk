@@ -121,6 +121,11 @@ git submodule update --init --recursive
    ```
 6. **执行 Windows x64 基线编译（开启硬件编解码与 VRAM 采集）**：
    ```powershell
+   # 本机实测便携工具链位于 E:\dev-tools\（已安装 Flutter 3.24.5 + 定制引擎 + 补丁、LLVM 15.0.6、vcpkg 9e593bb18e）
+   $env:PATH = "E:\dev-tools\flutter\bin;E:\dev-tools\llvm-15.0.6\bin;$env:PATH"
+   $env:VCPKG_ROOT = "E:\dev-tools\vcpkg"
+   $env:VCPKG_DEFAULT_HOST_TRIPLET = "x64-windows-static"
+   $env:LIBCLANG_PATH = "E:\dev-tools\llvm-15.0.6\bin"
    python .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
    ```
    编译产物位于：`flutter\build\windows\x64\runner\Release\rustdesk.exe`（及其同目录 DLL 与 `data/`）。
@@ -214,6 +219,6 @@ git submodule update --init --recursive
 - [x] `deploy/relay/` 自建中继部署与检测套件已就绪
 - [x] 已在 GitHub 创建个人 Fork（`SynCheng/rustdesk`）并执行 `git remote add origin ... && git push -u origin dev/personal`
 - [x] 已在 Linux 云服务器启动 `hbbs` + `hbbr`（`-k _`，原生 `systemd`），通过 `verify-relay.ps1` 端口测试（RTT ~6–8 ms）
-- [ ] 已在 Windows 寝室主机完成未改代码的基线编译运行（或先用官方 1.5.5 客户端完成中继连通验证，再完成本地自编译）
+- [x] 已在 Windows 寝室主机完成未改代码的基线编译运行（`rustdesk.exe` + `librustdesk.dll` + `dylib_virtual_display.dll`，开启 `hwcodec,vram`）
 - [ ] 已在 MacBook Air 完成未改代码的基线编译运行
 - [ ] **最终验收**：MacBook Air 经由自建中继成功连接寝室 Windows 并正常操作桌面，确认 P2P / Relay 状态与延迟表现
