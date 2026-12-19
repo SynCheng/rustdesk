@@ -220,5 +220,5 @@ git submodule update --init --recursive
 - [x] 已在 GitHub 创建个人 Fork（`SynCheng/rustdesk`）并执行 `git remote add origin ... && git push -u origin dev/personal`
 - [x] 已在 Linux 云服务器启动 `hbbs` + `hbbr`（`-k _`，原生 `systemd`），通过 `verify-relay.ps1` 端口测试（RTT ~6–8 ms）
 - [x] 已在 Windows 寝室主机完成未改代码的基线编译运行（`rustdesk.exe` + `librustdesk.dll` + `dylib_virtual_display.dll`，开启 `hwcodec,vram`）
-- [ ] 已在 MacBook Air 完成未改代码的基线编译运行
-- [ ] **最终验收**：MacBook Air 经由自建中继成功连接寝室 Windows 并正常操作桌面，确认 P2P / Relay 状态与延迟表现
+- [x] 已在 MacBook Air 完成未改代码的基线编译运行
+- [x] **最终验收**：MacBook Air 经由自建中继成功连接寝室 Windows 并正常操作桌面（双向互通已验证）
