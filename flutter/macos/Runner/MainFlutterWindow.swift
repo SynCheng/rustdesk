@@ -28,6 +28,7 @@ class RelativeMouseState {
 
     var enabled = false
     var eventMonitor: Any?
+    var resignActiveObserver: Any?
     var deltaChannel: FlutterMethodChannel?
     var accumulatedDeltaX: CGFloat = 0
     var accumulatedDeltaY: CGFloat = 0
@@ -162,6 +163,18 @@ class MainFlutterWindow: NSWindow {
             return false
         }
 
+        // Safety net: always release cursor lock if the app loses focus (e.g., Cmd+Tab).
+        state.resignActiveObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self = self else { return }
+            if RelativeMouseState.shared.enabled {
+                self.disableNativeRelativeMouseMode()
+            }
+        }
+
         // Set enabled LAST after everything succeeds
         state.enabled = true
         return true
@@ -174,10 +187,14 @@ class MainFlutterWindow: NSWindow {
 
         state.enabled = false
 
-        // Remove event monitor
+        // Remove event monitor and focus observer
         if let monitor = state.eventMonitor {
             NSEvent.removeMonitor(monitor)
             state.eventMonitor = nil
+        }
+        if let observer = state.resignActiveObserver {
+            NotificationCenter.default.removeObserver(observer)
+            state.resignActiveObserver = nil
         }
 
         state.deltaChannel = nil

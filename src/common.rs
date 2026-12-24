@@ -1363,16 +1363,6 @@ pub fn get_webrtc_enabled() -> bool {
 
 pub fn get_local_option(key: &str) -> String {
     let v = LocalConfig::get_option(key);
-    if key == keys::OPTION_ENABLE_UDP_PUNCH
-        || key == keys::OPTION_ENABLE_IPV6_PUNCH
-        || key == keys::OPTION_ENABLE_WEBRTC
-    {
-        if v.is_empty() {
-            if !is_public(&Config::get_rendezvous_server()) {
-                return "N".to_owned();
-            }
-        }
-    }
     if key == "lang" && (v == "pt" || v == "br") {
         return "pt-br".to_owned();
     }
@@ -3281,6 +3271,24 @@ mod tests {
         assert!(!is_public("hello-rustdesk.com"));
         assert!(!is_public("api.rustdesk.com.evil.test"));
         assert!(!is_public("https://rustdesk.com@evil.test"));
+    }
+
+    #[test]
+    fn test_self_hosted_p2p_options_default_enabled() {
+        for key in [
+            keys::OPTION_ENABLE_UDP_PUNCH,
+            keys::OPTION_ENABLE_IPV6_PUNCH,
+            keys::OPTION_ENABLE_WEBRTC,
+        ] {
+            if LocalConfig::get_option(key).is_empty() {
+                assert_ne!(
+                    get_local_option(key),
+                    "N",
+                    "self-hosted server must not force {key} off by default"
+                );
+                assert!(config::option2bool(key, &get_local_option(key)));
+            }
+        }
     }
 
     #[test]

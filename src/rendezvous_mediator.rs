@@ -336,7 +336,10 @@ impl RendezvousMediator {
         #[cfg(target_os = "android")]
         let start_lan_listening = true;
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        let start_lan_listening = crate::platform::is_installed();
+        let start_lan_listening = config::option2bool(
+            OPTION_ENABLE_LAN_DISCOVERY,
+            &Config::get_option(OPTION_ENABLE_LAN_DISCOVERY),
+        );
         if start_lan_listening {
             std::thread::spawn(move || {
                 allow_err!(super::lan::start_listening());

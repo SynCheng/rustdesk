@@ -26,6 +26,8 @@ services:
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - ALWAYS_USE_RELAY=${ALWAYS_USE_RELAY:-N}
+      - UDP_PUNCH=${UDP_PUNCH:-Y}
+      - IPV6_PUNCH=${IPV6_PUNCH:-Y}
     volumes:
       - ./data:/root
     network_mode: host

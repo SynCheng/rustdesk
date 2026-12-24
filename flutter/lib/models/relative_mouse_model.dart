@@ -73,16 +73,10 @@ class RelativeMouseModel {
     });
   }
 
-  // TODO(perf): Consider routing native delta through RelativeMouseAccumulator/throttle
-  // if high-polling mice (e.g. 1000Hz+) cause message flooding on the network.
   void _onNativeMouseDelta(int dx, int dy) {
     if (!enabled.value) return;
-    // Send directly to remote without accumulator (native already provides integer deltas)
-    _sendMouseMessageToSession({
-      'type': 'move_relative',
-      'x': '$dx',
-      'y': '$dy',
-    });
+    if (dx == 0 && dy == 0) return;
+    sendRelativeMouseMove(dx.toDouble(), dy.toDouble());
   }
 
   Future<bool> _enableNativeRelativeMouseMode() async {
@@ -168,7 +162,7 @@ class RelativeMouseModel {
   int _pendingDeltaX = 0;
   int _pendingDeltaY = 0;
   Timer? _throttleTimer;
-  static const Duration _throttleInterval = Duration(milliseconds: 16);
+  static const Duration _throttleInterval = Duration(milliseconds: 8);
 
   // Size of the remote image widget (for center calculation)
   Size? _imageWidgetSize;

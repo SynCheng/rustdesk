@@ -482,6 +482,7 @@ pub struct Connection<'a> {
     tx_post_seq: mpsc::UnboundedSender<(String, Value)>,
     conn_audit_primary_auth: ConnAuditPrimaryAuth,
     conn_audit_two_factor: ConnAuditTwoFactor,
+    is_relay: bool,
     // Tracks read job IDs delegated to CM process.
     // When a read job is delegated to CM (via FS::ReadFile), the job id is added here.
     // Used to filter stale responses (FileBlockFromCM, FileReadDone, etc.) for
@@ -589,7 +590,10 @@ impl Connection<'_> {
             control_permissions,
             controlled_context,
             is_kcp,
+            is_relay,
         } = meta;
+        let is_relay =
+            is_relay || (stream.is_webrtc() && stream.webrtc_relayed().await.unwrap_or(false));
         // Android is not supported yet, so we always set control_permissions to None.
         #[cfg(target_os = "android")]
         let control_permissions = None;
@@ -719,6 +723,7 @@ impl Connection<'_> {
             terminal_generic_service: None,
             conn_audit_primary_auth: ConnAuditPrimaryAuth::None,
             conn_audit_two_factor: ConnAuditTwoFactor::None,
+            is_relay,
         };
         let addr = hbb_common::try_into_v4(addr);
         if !conn.on_open(addr).await {
@@ -2027,6 +2032,12 @@ impl Connection<'_> {
             self.tx_from_authed.clone(),
             self.lr.clone(),
         ));
+        if auth_conn_type == AuthConnType::Remote || auth_conn_type == AuthConnType::ViewCamera {
+            video_service::VIDEO_QOS
+                .lock()
+                .unwrap()
+                .set_user_relay(self.inner.id(), self.is_relay);
+        }
         self.session_last_recv_time = SESSIONS
             .lock()
             .unwrap()

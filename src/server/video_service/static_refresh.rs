@@ -14,6 +14,8 @@ use std::{
 
 const INITIAL_REPEAT_INTERVAL: Duration = Duration::from_millis(100);
 const MAX_REPEAT_FPS: u32 = 30;
+const RELAY_SAVER_MAX_REPEAT_FRAMES: usize = 4;
+const RELAY_SAVER_REPEAT_INTERVAL: Duration = Duration::from_millis(250);
 const MAX_REPEAT_FAILURES: usize = 3;
 const MAX_REPEAT_NO_OUTPUTS: usize = 100;
 
@@ -178,6 +180,7 @@ impl<'a> StaticRefresh<'a> {
         }
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn try_encode(
         &mut self,
         yuv: &[u8],
@@ -188,12 +191,29 @@ impl<'a> StaticRefresh<'a> {
         encoder: &mut Encoder,
         frame_controller: &mut VideoFrameController,
     ) -> ResultType<()> {
-        let spf = spf.max(Duration::from_secs(1) / MAX_REPEAT_FPS);
-        self.repeat_output_limit = self.repeat_output_limit.max(max_repeat_frames(
-            self.codec_format,
-            quality,
-            self.hardware_backend,
-        ));
+        self.try_encode_with_relay_saver(yuv, spf, quality, now, ms, encoder, frame_controller, false)
+    }
+
+    pub(super) fn try_encode_with_relay_saver(
+        &mut self,
+        yuv: &[u8],
+        spf: Duration,
+        quality: f32,
+        now: Instant,
+        ms: i64,
+        encoder: &mut Encoder,
+        frame_controller: &mut VideoFrameController,
+        relay_saver: bool,
+    ) -> ResultType<()> {
+        let mut spf = spf.max(Duration::from_secs(1) / MAX_REPEAT_FPS);
+        let mut limit = max_repeat_frames(self.codec_format, quality, self.hardware_backend);
+        if relay_saver {
+            limit = limit.min(RELAY_SAVER_MAX_REPEAT_FRAMES);
+            spf = spf.max(RELAY_SAVER_REPEAT_INTERVAL);
+            self.repeat_output_limit = limit;
+        } else {
+            self.repeat_output_limit = self.repeat_output_limit.max(limit);
+        }
         if !self.source.is_monitor()
             || self.codec_format == CodecFormat::AV1
             || !self.source_ready
@@ -750,6 +770,7 @@ mod tests {
                 height: 1080,
                 quality: BR_BALANCED,
                 keyframe_interval: None,
+                fps: 30,
             });
             let codec_format = if name.starts_with("hevc_") {
                 CodecFormat::H265
@@ -790,6 +811,7 @@ mod tests {
                 height: 1080,
                 quality: BR_BALANCED,
                 keyframe_interval: None,
+                fps: 30,
                 feature: serde_json::from_value(serde_json::json!({
                     "driver": "FFMPEG",
                     "vendor": vendor,
@@ -813,6 +835,44 @@ mod tests {
                 assert_output_budget(&mut refresh, &sp, quality, limit);
             }
         }
+    }
+
+    #[test]
+    fn relay_saver_caps_static_refresh_budget() {
+        let sp = GenericService::new("relay-saver-static-refresh-test".to_owned(), false);
+        let recorder = Arc::new(Mutex::new(None));
+        let mut refresh = new_refresh(
+            VideoSource::Monitor,
+            CodecFormat::H265,
+            &sp,
+            &recorder,
+            0,
+            1920,
+            1080,
+        );
+        refresh.hardware_backend = HardwareBackend::Nvenc;
+        let calls = Rc::new(Cell::new(0));
+        let mut encoder = Encoder {
+            codec: Box::new(CountingEncoder(Rc::clone(&calls))),
+        };
+        refresh.on_frame(&EncodeInput::YUV(&[1]));
+        refresh.on_encoded(true);
+        for _ in 0..30 {
+            refresh.elapsed_since_encode = Duration::from_secs(1);
+            refresh
+                .try_encode_with_relay_saver(
+                    &[1],
+                    Duration::from_millis(16),
+                    BR_BALANCED,
+                    Instant::now(),
+                    0,
+                    &mut encoder,
+                    &mut VideoFrameController::new(0),
+                    true,
+                )
+                .unwrap();
+        }
+        assert_eq!(calls.get(), RELAY_SAVER_MAX_REPEAT_FRAMES);
     }
 }
 

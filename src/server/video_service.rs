@@ -652,6 +652,7 @@ fn run(vs: VideoService) -> ResultType<()> {
     let mut video_qos = VIDEO_QOS.lock().unwrap();
     let mut spf = video_qos.spf();
     let mut quality = video_qos.ratio();
+    let encoder_target_fps = video_qos.target_fps().max(30);
     let record_incoming = config::option2bool(
         "allow-auto-record-incoming",
         &Config::get_option("allow-auto-record-incoming"),
@@ -662,6 +663,7 @@ fn run(vs: VideoService) -> ResultType<()> {
         &c,
         sp.name(),
         quality,
+        encoder_target_fps,
         client_record,
         record_incoming,
         last_portable_service_running,
@@ -682,6 +684,7 @@ fn run(vs: VideoService) -> ResultType<()> {
                 &c,
                 sp.name(),
                 quality,
+                encoder_target_fps,
                 client_record,
                 record_incoming,
                 last_portable_service_running,
@@ -752,6 +755,7 @@ fn run(vs: VideoService) -> ResultType<()> {
             &mut encoder,
             &mut quality,
             &mut spf,
+            encoder_target_fps,
             client_record,
             &mut send_counter,
             &mut second_instant,
@@ -953,7 +957,8 @@ fn run(vs: VideoService) -> ResultType<()> {
                         send_counter += 1;
                     }
                 }
-                static_refresh.try_encode(
+                let relay_saver = VIDEO_QOS.lock().unwrap().relay_bandwidth_saver_active();
+                static_refresh.try_encode_with_relay_saver(
                     &yuv,
                     spf,
                     quality,
@@ -961,6 +966,7 @@ fn run(vs: VideoService) -> ResultType<()> {
                     ms,
                     &mut encoder,
                     &mut frame_controller,
+                    relay_saver,
                 )?;
             }
             Err(err) => {
@@ -1068,6 +1074,7 @@ fn setup_encoder(
     c: &CapturerInfo,
     name: String,
     quality: f32,
+    target_fps: u32,
     client_record: bool,
     record_incoming: bool,
     last_portable_service_running: bool,
@@ -1084,6 +1091,7 @@ fn setup_encoder(
         &c,
         name.to_string(),
         quality,
+        target_fps,
         client_record || record_incoming,
         last_portable_service_running,
         source,
@@ -1100,6 +1108,7 @@ fn get_encoder_config(
     c: &CapturerInfo,
     _name: String,
     quality: f32,
+    target_fps: u32,
     record: bool,
     _portable_service: bool,
     _source: VideoSource,
@@ -1125,6 +1134,7 @@ fn get_encoder_config(
                     quality,
                     feature,
                     keyframe_interval,
+                    fps: target_fps,
                 });
             }
             #[cfg(feature = "hwcodec")]
@@ -1136,6 +1146,7 @@ fn get_encoder_config(
                     height: c.height,
                     quality,
                     keyframe_interval,
+                    fps: target_fps,
                 });
             }
             EncoderCfg::VPX(VpxEncoderConfig {
@@ -1466,6 +1477,7 @@ fn check_qos(
     encoder: &mut Encoder,
     ratio: &mut f32,
     spf: &mut Duration,
+    encoder_target_fps: u32,
     client_record: bool,
     send_counter: &mut usize,
     second_instant: &mut Instant,
@@ -1473,6 +1485,15 @@ fn check_qos(
 ) -> ResultType<()> {
     let mut video_qos = VIDEO_QOS.lock().unwrap();
     *spf = video_qos.spf();
+    let desired_encoder_fps = video_qos.target_fps().max(30);
+    if encoder.is_hardware() && desired_encoder_fps != encoder_target_fps {
+        log::info!(
+            "switch encoder due to target fps changed: {} -> {}",
+            encoder_target_fps,
+            desired_encoder_fps
+        );
+        bail!("SWITCH");
+    }
     if *ratio != video_qos.ratio() {
         *ratio = video_qos.ratio();
         if encoder.support_changing_quality() {

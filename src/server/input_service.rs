@@ -1333,6 +1333,17 @@ pub fn handle_mouse_simulation_(evt: &MouseEvent, conn: i32) {
             };
             #[cfg(not(target_os = "linux"))]
             let (mx, my) = (evt.x, evt.y);
+            #[cfg(windows)]
+            if let Some((dx, dy)) =
+                crate::platform::windows::vm_input::try_vm_relative_move(conn, mx, my)
+            {
+                if dx != 0 || dy != 0 {
+                    en.mouse_move_relative(dx, dy);
+                }
+            } else {
+                en.mouse_move_to(mx, my);
+            }
+            #[cfg(not(windows))]
             en.mouse_move_to(mx, my);
             // Only the uinput point is in the layout space the calibration measures in.
             #[cfg(all(target_os = "linux", feature = "drm"))]
@@ -1867,6 +1878,15 @@ fn process_chr(en: &mut Enigo, chr: u32, down: bool, _hotkey: bool) {
         }
     }
 
+    #[cfg(target_os = "windows")]
+    if !_hotkey && crate::platform::windows::vm_input::is_vm_foreground() {
+        if let Ok(chr) = char::try_from(chr) {
+            if crate::platform::windows::vm_input::send_char_as_scancode(chr, down) {
+                return;
+            }
+        }
+    }
+
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     if !_hotkey {
         if down {
@@ -2338,6 +2358,9 @@ fn translate_keyboard_mode(evt: &KeyEvent) {
                     #[cfg(target_os = "windows")]
                     if simulate_win_hot_key {
                         rdev::simulate_char(chr, true).ok();
+                    } else if crate::platform::windows::vm_input::is_vm_foreground()
+                        && crate::platform::windows::vm_input::tap_char_as_scancode(chr)
+                    {
                     } else {
                         rdev::simulate_unicode(chr as _).ok();
                     }

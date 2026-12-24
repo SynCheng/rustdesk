@@ -201,11 +201,23 @@ pub mod rustdesk_idd {
     pub fn plug_in_headless() -> ResultType<()> {
         let mut manager = VIRTUAL_DISPLAY_MANAGER.lock().unwrap();
         manager.prepare_driver()?;
-        let modes = [virtual_display::MonitorMode {
-            width: 1920,
-            height: 1080,
-            sync: 60,
-        }];
+        let modes = [
+            virtual_display::MonitorMode {
+                width: 1920,
+                height: 1080,
+                sync: 60,
+            },
+            virtual_display::MonitorMode {
+                width: 1920,
+                height: 1080,
+                sync: 120,
+            },
+            virtual_display::MonitorMode {
+                width: 1920,
+                height: 1080,
+                sync: 144,
+            },
+        ];
         let device_names = get_device_names().into_iter().collect();
         VirtualDisplayManager::plug_in_monitor(VIRTUAL_DISPLAY_INDEX_FOR_HEADLESS, &modes)?;
         let device_name = get_new_device_name(&device_names);
@@ -264,11 +276,23 @@ pub mod rustdesk_idd {
         if !manager.peer_index_name.contains_key(&idx) {
             let device_names = get_device_names().into_iter().collect();
             if modes.is_empty() {
-                modes.push(virtual_display::MonitorMode {
-                    width: 1920,
-                    height: 1080,
-                    sync: 60,
-                });
+                modes.extend([
+                    virtual_display::MonitorMode {
+                        width: 1920,
+                        height: 1080,
+                        sync: 60,
+                    },
+                    virtual_display::MonitorMode {
+                        width: 1920,
+                        height: 1080,
+                        sync: 120,
+                    },
+                    virtual_display::MonitorMode {
+                        width: 1920,
+                        height: 1080,
+                        sync: 144,
+                    },
+                ]);
             }
             match VirtualDisplayManager::plug_in_monitor(idx, modes.as_slice()) {
                 Ok(_) => {
@@ -284,7 +308,7 @@ pub mod rustdesk_idd {
     }
 
     pub fn reset_all() -> ResultType<()> {
-        if super::is_virtual_display_supported() {
+        if !super::is_virtual_display_supported() {
             return Ok(());
         }
 
@@ -351,11 +375,23 @@ pub mod rustdesk_idd {
     }
 
     fn change_resolution(index: u32, w: u32, h: u32) -> bool {
-        let modes = [virtual_display::MonitorMode {
-            width: w,
-            height: h,
-            sync: 60,
-        }];
+        let modes = [
+            virtual_display::MonitorMode {
+                width: w,
+                height: h,
+                sync: 60,
+            },
+            virtual_display::MonitorMode {
+                width: w,
+                height: h,
+                sync: 120,
+            },
+            virtual_display::MonitorMode {
+                width: w,
+                height: h,
+                sync: 144,
+            },
+        ];
         match virtual_display::update_monitor_modes(index, &modes) {
             Ok(_) => true,
             Err(e) => {

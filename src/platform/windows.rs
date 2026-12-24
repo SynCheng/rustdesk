@@ -106,6 +106,7 @@ mod installer_shell;
 pub(crate) mod keyboard;
 mod verified_update;
 mod msi_registry;
+pub mod vm_input;
 pub(crate) use acl::current_process_user_sid_string;
 pub use acl::{
     set_path_permission, set_path_permission_for_portable_service_shmem_dir,

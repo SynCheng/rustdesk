@@ -45,6 +45,7 @@ pub struct VRamEncoderConfig {
     pub quality: f32,
     pub feature: FeatureContext,
     pub keyframe_interval: Option<usize>,
+    pub fps: u32,
 }
 
 pub struct VRamEncoder {
@@ -68,6 +69,11 @@ impl EncoderApi for VRamEncoder {
                     config.quality,
                 );
                 let gop = config.keyframe_interval.unwrap_or(MAX_GOP as _) as i32;
+                let framerate = if config.fps == 0 {
+                    30
+                } else {
+                    config.fps.clamp(15, 240) as i32
+                };
                 let ctx = EncodeContext {
                     f: config.feature.clone(),
                     d: DynamicContext {
@@ -75,7 +81,7 @@ impl EncoderApi for VRamEncoder {
                         width: config.width as _,
                         height: config.height as _,
                         kbitrate: bitrate as _,
-                        framerate: 30,
+                        framerate,
                         gop,
                     },
                 };

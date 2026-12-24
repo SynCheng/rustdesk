@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Open required RustDesk OSS ports on Linux VPS (supports ufw and firewalld).
 # Usage:
-#   sudo bash setup-firewall.sh             # Core desktop/mobile ports only (recommended)
+#   sudo bash setup-firewall.sh             # Core desktop/mobile ports + STUN (recommended)
 #   sudo bash setup-firewall.sh --with-web  # Also open 21118/tcp and 21119/tcp (Web client)
 
 WITH_WEB=false
@@ -17,7 +17,7 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 TCP_PORTS=(21115 21116 21117)
-UDP_PORTS=(21116)
+UDP_PORTS=(21116 3478)
 
 if [[ "$WITH_WEB" == "true" ]]; then
   TCP_PORTS+=(21118 21119)

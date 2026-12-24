@@ -50,7 +50,7 @@ delay:
 // Constants
 pub const FPS: u32 = 30;
 pub const MIN_FPS: u32 = 1;
-pub const MAX_FPS: u32 = 120;
+pub const MAX_FPS: u32 = 240;
 pub const INIT_FPS: u32 = 15;
 const MIN_AUTO_FPS: u32 = 5;
 
@@ -265,6 +265,7 @@ struct UserData {
     quality: Option<(i64, Quality)>, // (time, quality)
     delay: UserDelay,
     record: bool,
+    is_relay: bool,
     joined_at: Option<Instant>, // set by on_connection_open; the start-up guard's clock
 }
 
@@ -370,7 +371,32 @@ impl VideoQoS {
         if self.ratio < BR_MIN_HIGH_RESOLUTION || self.ratio > BR_MAX {
             self.ratio = BR_BALANCED;
         }
+        if self.relay_bandwidth_saver_active() && !self.latest_quality().is_custom() {
+            return self.ratio.min(BR_BALANCED);
+        }
         self.ratio
+    }
+
+    pub fn set_user_relay(&mut self, id: i32, is_relay: bool) {
+        if let Some(user) = self.users.get_mut(&id) {
+            user.is_relay = is_relay;
+        }
+    }
+
+    pub fn any_relay_viewer(&self) -> bool {
+        self.users.values().any(|u| u.is_relay)
+    }
+
+    pub fn relay_bandwidth_saver_active(&self) -> bool {
+        self.any_relay_viewer()
+            && hbb_common::config::option2bool(
+                base::config::keys::OPTION_ENABLE_RELAY_BANDWIDTH_SAVER,
+                &Config::get_option(base::config::keys::OPTION_ENABLE_RELAY_BANDWIDTH_SAVER),
+            )
+    }
+
+    pub fn target_fps(&self) -> u32 {
+        self.highest_fps()
     }
 
     // Check if any user is in recording mode
@@ -967,6 +993,38 @@ mod tests {
         );
         qos.user_network_delay(1, 10);
         assert_eq!(qos.fps(), FPS, "ordinary recovery can still reach the cap");
+    }
+
+    #[test]
+    fn high_refresh_fps_reaches_144_and_240() {
+        for target in [144u32, 240u32] {
+            let mut qos = VideoQoS::default();
+            qos.advance_ms(2000);
+            qos.users.insert(1, UserData::default());
+            qos.user_custom_fps(1, target);
+            assert_eq!(qos.target_fps(), target);
+            for _ in 0..16 {
+                qos.user_network_delay(1, 10);
+            }
+            assert_eq!(qos.fps(), target);
+        }
+    }
+
+    #[test]
+    fn relay_bandwidth_saver_caps_non_custom_ratio_and_preserves_p2p() {
+        let mut qos = VideoQoS::default();
+        qos.users.insert(1, UserData::default());
+        qos.user_image_quality(1, ImageQuality::Best.value());
+        assert_eq!(qos.ratio(), BR_BEST);
+
+        qos.set_user_relay(1, true);
+        assert!(qos.any_relay_viewer());
+        assert_eq!(qos.ratio(), BR_BALANCED);
+
+        // Explicit custom quality remains respected even on relay.
+        qos.users.get_mut(&1).unwrap().quality = Some((1, Quality::Custom(2.0)));
+        qos.ratio = 2.0;
+        assert_eq!(qos.ratio(), 2.0);
     }
 
     mod adaptation;

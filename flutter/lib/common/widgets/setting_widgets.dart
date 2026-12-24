@@ -112,35 +112,63 @@ customImageQualityWidget(
               ],
             )),
       if (showFps)
-        Obx(() => Row(
+        Obx(() => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  flex: 3,
-                  child: Slider(
-                    value: fpsValue.value,
-                    min: kMinFps,
-                    max: kMaxFps,
-                    divisions: ((kMaxFps - kMinFps) / 5).round(),
-                    onChanged: setFps == null
-                        ? null
-                        : (double value) async {
-                            fpsValue.value = value;
-                            debouncerFps.value = value;
-                          },
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Slider(
+                        value: fpsValue.value,
+                        min: kMinFps,
+                        max: kMaxFps,
+                        divisions: (kMaxFps - kMinFps).round(),
+                        onChanged: setFps == null
+                            ? null
+                            : (double value) async {
+                                fpsValue.value = value;
+                                debouncerFps.value = value;
+                              },
+                      ),
+                    ),
+                    Expanded(
+                        flex: 1,
+                        child: Text(
+                          '${fpsValue.value.round()}',
+                          style: const TextStyle(fontSize: 15),
+                        )),
+                    Expanded(
+                        flex: 2,
+                        child: Text(
+                          translate('FPS'),
+                          style: const TextStyle(fontSize: 15),
+                        ))
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, bottom: 6),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: kPresetFpsOptions.map((preset) {
+                      final selected = fpsValue.value.round() == preset;
+                      return ChoiceChip(
+                        label: Text('$preset Hz'),
+                        selected: selected,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: setFps == null
+                            ? null
+                            : (bool picked) {
+                                if (!picked) return;
+                                final v = preset.toDouble();
+                                fpsValue.value = v;
+                                debouncerFps.value = v;
+                              },
+                      );
+                    }).toList(),
                   ),
                 ),
-                Expanded(
-                    flex: 1,
-                    child: Text(
-                      '${fpsValue.value.round()}',
-                      style: const TextStyle(fontSize: 15),
-                    )),
-                Expanded(
-                    flex: 2,
-                    child: Text(
-                      translate('FPS'),
-                      style: const TextStyle(fontSize: 15),
-                    ))
               ],
             )),
     ],

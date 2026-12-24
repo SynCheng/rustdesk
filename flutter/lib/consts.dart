@@ -307,7 +307,8 @@ const double kDesktopFileTransferHeaderHeight = 25.0;
 
 const double kMinFps = 5;
 const double kDefaultFps = 30;
-const double kMaxFps = 120;
+const double kMaxFps = 240;
+const List<int> kPresetFpsOptions = [30, 60, 90, 120, 144, 240];
 
 const double kMinQuality = 10;
 const double kDefaultQuality = 50;
